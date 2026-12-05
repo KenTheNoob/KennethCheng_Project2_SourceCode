@@ -1,5 +1,5 @@
 # Cluedo
-A Cluedo game for 1-6 human players using the CLI and only built-in Python modules. Remainnig players are filled with AI agents.
+A Cluedo game for 1-6 human players using the CLI and only built-in Python modules. Remaining character seats are filled with AI players.
 
 ## How to run
 Clone the repository
@@ -15,6 +15,13 @@ Run the program
 ```text
 python main.py
 ```
+## Code layout
+- board.py: contains the board, rooms, secret passageways, players, weapons, cards, and movement validation.
+- knowledge.py: contains information tracking for humans and the clue sheet.
+- ui.py: displays the board and clue sheet and contains ui helper functions.
+- ai.py: contains the AI player, decision making, and inference engine.
+- main.py: contains game setup and turn taking.
+
 ## How to Play
 The board and rules are based on [Wikipedia](https://en.wikipedia.org/wiki/Cluedo).
 
