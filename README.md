@@ -1,5 +1,5 @@
 # Cluedo
-A Cludo game for 2-6 players using the CLI and only built-in python modules and no dependencies.
+A Cluedo game for 1-6 human players using the CLI and only built-in Python modules. Remainnig players are filled with AI agents.
 
 ## How to run
 Clone the repository
@@ -33,6 +33,6 @@ Some rules are vague or differ based on the source so some assumptions must be m
 
 **Accusations**
 - Players can choose whether or not to make an accusation after a suggestion
-- Players may make an accusation on their turn without moving to the center.
-- A player who makes an incorrect accusation loses future turns and has their token removed, but must still refute suggestions and can be moved by suggestions.
+- Players may make an accusation at any point on their turn without moving to the center or being in a room.
+- A player who makes an incorrect accusation loses future turns, but must still refute suggestions and can be moved by suggestions.
 - While in a room, a player may exit through any unblocked door belonging to that room.
