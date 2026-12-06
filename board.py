@@ -31,7 +31,7 @@ BOARD_LAYOUT = [
 ]
 
 class Door:
-    def __init__(self, position, direction, room):
+    def __init__(self, position: tuple, direction: str, room: str):
         self.position = position
         self.direction = direction
         self.room = room
@@ -56,7 +56,7 @@ DOORS = [
 ]
 
 class Room:
-    def __init__(self, name, name_position, doors):
+    def __init__(self, name: str, name_position: tuple, doors: list):
         self.name = name
         self.name_position = name_position
         self.doors = doors
@@ -91,7 +91,7 @@ RESET   = "\033[0m"
 
 # Character definition(can be human or ai)
 class Character:
-    def __init__(self, name, color, location):
+    def __init__(self, name: str, color: str, location: tuple):
         self.name = name
         self.color = color
         self.location = location
@@ -111,7 +111,7 @@ characters = [
 
 # Weapon definition
 class Weapon:
-    def __init__(self, name):
+    def __init__(self, name: str):
         self.name = name
         self.room = None
 weapons = [
@@ -138,7 +138,7 @@ for weapon in weapons:
 for room in ROOMS:
     ALL_CARDS.append(room.name)
 
-def get_room_exit_options(room_name, player_name):
+def get_room_exit_options(room_name: str, player_name: str):
     exits_by_direction = {}
     for door in DOORS:
         if door.room != room_name:
@@ -169,7 +169,7 @@ def get_room_exit_options(room_name, player_name):
                 options[label] = exits[number]
     return options
 
-def get_valid_move_options(player):
+def get_valid_move_options(player: Character):
     options = {}
     if player.room:
         return get_room_exit_options(player.room, player.name)

@@ -1,5 +1,5 @@
 import random
-from board import ALL_CARDS, DOORS, ROOMS, SECRET_PASSAGES, TOTAL_PLAYERS, characters, weapons, get_valid_move_options
+from board import ALL_CARDS, DOORS, ROOMS, SECRET_PASSAGES, TOTAL_PLAYERS, Character, characters, weapons, get_valid_move_options
 from ui import clear_screen, show_board, show_information_tracking, choose_card
 from ai import Agent
 from knowledge import Knowledge
@@ -10,8 +10,9 @@ game_over = False
 solution_character = ""
 solution_weapon = ""
 solution_room = ""
+suggestions = 0
 
-def make_accusation(player):
+def make_accusation(player: Character):
     global game_over
     if player.ai:
         solution = player.ai.solution
@@ -30,10 +31,12 @@ def make_accusation(player):
     # Check accusation
     if accused_character == solution_character and accused_weapon == solution_weapon and accused_room == solution_room:
         print("Correct accusation! " + player.name + " wins!")
+        input("Press Enter to continue")
         game_over = True
         return
     # If a player makes an incorrect accusation, they lose but must still answer/refute suggestions
     print(f"Incorrect accusation. {player.name} loses their future turns, but may still refute.")
+    input("Press Enter to continue")
     player.lose = True
     # Check if all players lost(draw)
     active_players_left = 0
@@ -44,48 +47,37 @@ def make_accusation(player):
         print("No players remain. The game is a draw.")
         game_over = True
 
-def make_suggestion(player):
+def make_suggestion(player: Character):
+    global suggestions
+    suggestions += 1
     print(f"{player.name}, please make a suggestion for the {player.room}.")
     if player.ai:
-        player.ai.last_suggested_room = player.room
-        chosen_character, chosen_weapon = player.ai.choose_suggestion()
+        suggested_character, suggested_weapon = player.ai.make_suggestion()
     else:
         print("Choose a character:")
-        character_num = choose_card(characters)
+        suggested_character = characters[choose_card(characters)]
         print("Choose a weapon:")
-        weapon_num = choose_card(weapons)
-        chosen_character = characters[character_num].name
-        chosen_weapon = weapons[weapon_num].name
+        suggested_weapon = weapons[choose_card(weapons)]
     # Move suggested character and weapon into the room
-    for character in characters:
-        if character.name == chosen_character:
-            suggested_player = character
-            break
-    for weapon in weapons:
-        if weapon.name == chosen_weapon:
-            suggested_weapon = weapon
-            break
-    suggested_player.location = player.location
-    suggested_player.room = player.room
+    suggested_character.location = player.location
+    suggested_character.room = player.room
     suggested_weapon.room = player.room
-    print(f"{player.name} suggested {chosen_character} with the {chosen_weapon} in the {player.room}")
+    print(f"{player.name} suggested {suggested_character.name} with the {suggested_weapon.name} in the {player.room}")
     # Other players must refute the suggestion if possible
-    refuted = False
-    refuter_index = None
+    refuter = None
+    non_refuters = [] # Record players who could not refute the suggestion for inference
     shown_card = None
-    players_checked = []
     # For each refuter check if they have matching cards
     for offset in range(1, TOTAL_PLAYERS):
         other_player_index = (player_number + offset) % TOTAL_PLAYERS
         other_player = characters[other_player_index]
         matching_cards = []
         for card in other_player.cards:
-            if card in [chosen_character, chosen_weapon, player.room]:
+            if card in [suggested_character.name, suggested_weapon.name, player.room]:
                 matching_cards.append(card)
         # Choose the card to show
         if len(matching_cards) > 0:
-            refuted = True
-            refuter_index = other_player_index
+            refuter = other_player # If a player can refute, refuter is no longer None
             print(f"{other_player.name} refuted the suggestion.")
             if other_player.ai:
                 shown_card = random.choice(matching_cards)
@@ -106,9 +98,19 @@ def make_suggestion(player):
                             break
                     print("Invalid card number.")
             break
-        players_checked.append(other_player_index)
+        # Record players who could not refute the suggestion
+        non_refuters.append(other_player)
+    # Each AI observes the suggestion and adds it to their knowledge base
+    for character in characters:
+        if character.ai:
+            # If the AI is the suggester, it is shown the card directly
+            card_shown_to_ai = None
+            if character.name == player.name:
+                card_shown_to_ai = shown_card
+            suggested_cards = [suggested_character.name, suggested_weapon.name, player.room]
+            character.ai.observe_suggestion(player.name, suggested_cards, refuter.name if refuter else None, card_shown_to_ai, non_refuters)
     # Show the card
-    if refuted:
+    if refuter is not None:
         if not player.ai:
             input(f"Other players, look away. Press Enter for {player.name} to view the card.")
             print(f"{other_player.name} showed {shown_card} to {player.name}")
@@ -116,7 +118,9 @@ def make_suggestion(player):
             player.infoTracking.eliminate_card(shown_card)
             clear_screen()
         else:
-            input("Press Enter to continue")
+            # Pause before clearing screen so player can see AI suggestion and refutation
+            input("Press Enter to continue") # You can comment this out to test AI agents more quickly
+            pass
     else:
         print("No one could refute that suggestion.")
     # Allow making an accusation after a suggestion
@@ -134,13 +138,13 @@ def make_suggestion(player):
                 return
             print("Please enter a y or n.")
 
-def choose_action(player, actions):
+def choose_action(player: Character, actions: list):
     if player.ai:
         if player.ai.solution:
             return "accuse"
         if "suggest" in actions:
             # Make a suggestion in a room, then move towrads the next room
-            if player.room == player.ai.target_room:
+            if player.room == player.ai.target_room or player.ai.target_room is None:
                 return "suggest"
             if "secret passage" in actions:
                 passage_room = SECRET_PASSAGES[player.room]
@@ -154,7 +158,7 @@ def choose_action(player, actions):
             return action
         print("Invalid action.")
 
-def choose_move(player, options):
+def choose_move(player: Character, options: dict):
     if player.ai:
         return player.ai.choose_move(options)
     action_text = ", ".join(options)
@@ -165,7 +169,7 @@ def choose_move(player, options):
             return direction
         print("Invalid action.")
 
-def player_turn(player):
+def player_turn(player: Character):
     global player_number
     clear_screen()
     show_board()
@@ -239,7 +243,7 @@ def player_turn(player):
     print("\n" + "_" * 50)
 
 def main():
-    global player_number, human_players, solution_character, solution_weapon, solution_room, game_over
+    global player_number, human_players, solution_character, solution_weapon, solution_room, game_over, suggestions
     game_over = False
     deck = ALL_CARDS.copy()
     solution_character = random.choice(characters).name
@@ -261,12 +265,16 @@ def main():
         player_num = number % TOTAL_PLAYERS
         characters[player_num].cards.append(deck[number])
     for index, character in enumerate(characters):
-        character.infoTracking = Knowledge(character.cards)
+        character.infoTracking = Knowledge(character.name, character.cards)
         if index >= human_players:
-            characters[index].ai = Agent(index, Knowledge(character.cards))
+            characters[index].ai = Agent(index)
+    total_turns = 0
     while not game_over:
         player_turn(characters[player_number])
+        total_turns += 1
         if game_over:
+            print(f"Turns: {total_turns}\tSuggestions{suggestions}")
+            input("Press Enter to exit the game")
             break
         player_number = (player_number + 1) % TOTAL_PLAYERS
         while characters[player_number].lose:

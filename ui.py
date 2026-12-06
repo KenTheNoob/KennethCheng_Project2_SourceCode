@@ -1,5 +1,5 @@
 import os
-from board import HEIGHT, WIDTH, BOARD_LAYOUT, ROOMS, DOORS, ALL_CARDS, characters, weapons
+from board import HEIGHT, WIDTH, BOARD_LAYOUT, ROOMS, DOORS, ALL_CARDS, Character, characters, weapons
 
 def clear_screen():
     os.system("cls" if os.name == "nt" else "clear")
@@ -65,23 +65,23 @@ def show_board():
         print("".join(row))
     print(info_str)
 
-def show_information_tracking(player):
+def show_information_tracking(player: Character):
     info = player.infoTracking
     print(f"{player.name}'s information tracking (other players look away):")
-    print("Eliminated cards: " + (", ".join(sorted(info.eliminated_cards)) or "none"))
-    print("Remaining possible cards: " + (", ".join(sorted(info.remaining_cards)) or "none"))
+    print("Eliminated solution cards: " + (", ".join(sorted(info.eliminated_cards)) or "none"))
+    print("Possible solution cards: " + (", ".join(sorted(info.remaining_cards)) or "none"))
     print("CLUES")
     print(f"{'Card':20}|", end="")
-    for character in ["Scarlet", "Mustard", "White", "Green", "Peacock", "Plum"]:
+    for character in ["Scarlet", "Mustard", "White", "Green", "Peacock", "Plum", "Case"]:
         print(f"{character:10}|", end="")
     print()
     for card in ALL_CARDS:
         print(f"{card:20}|", end="")
         for character in characters:
             print(f"{info.clue_sheet[card][character.name]:10}|", end="")
-        print()
+        print(f"{info.clue_sheet[card]["Case"]:10}|")
 
-def choose_card(cards):
+def choose_card(cards: list):
     for index, card in enumerate(cards):
         card_name = card.name if hasattr(card, "name") else card
         print(f"{index}: {card_name}")
