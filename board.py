@@ -100,6 +100,7 @@ class Character:
         self.lose = False
         self.ai = None
         self.infoTracking = None # For human players
+        self.clue_sheet_ai_helper = None
 characters = [
     Character("Miss Scarlett", f"{RED}R{RESET}", (24, 7)),
     Character("Colonel Mustard", f"{YELLOW}Y{RESET}", (17, 0)),

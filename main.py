@@ -102,13 +102,16 @@ def make_suggestion(player: Character):
         non_refuters.append(other_player)
     # Each AI observes the suggestion and adds it to their knowledge base
     for character in characters:
+        # If the AI is the suggester, it is shown the card directly
+        card_shown_to_ai = None
+        if character.name == player.name:
+            card_shown_to_ai = shown_card
+        suggested_cards = [suggested_character.name, suggested_weapon.name, player.room]
         if character.ai:
-            # If the AI is the suggester, it is shown the card directly
-            card_shown_to_ai = None
-            if character.name == player.name:
-                card_shown_to_ai = shown_card
-            suggested_cards = [suggested_character.name, suggested_weapon.name, player.room]
             character.ai.observe_suggestion(player.name, suggested_cards, refuter.name if refuter else None, card_shown_to_ai, non_refuters)
+        else:
+            character.clue_sheet_ai_helper.observe_suggestion(player.name, suggested_cards, refuter.name if refuter else None, card_shown_to_ai, non_refuters)
+
     # Show the card
     if refuter is not None:
         if not player.ai:
@@ -129,10 +132,11 @@ def make_suggestion(player: Character):
             make_accusation(player)
     else:
         while True:
+            answer = "n"
             answer = input(f"{player.name}, make an accusation (y/n)?: ").lower()
             if answer == "y":
                 make_accusation(player)
-                input("Press enter to continue.")
+                input("Press Enter to continue.")
                 return
             if answer == "n":
                 return
@@ -174,7 +178,7 @@ def player_turn(player: Character):
     clear_screen()
     show_board()
     while True:
-        actions = ["clear", "show board", "show hand", "show clues", "adjust clues", "roll", "accuse"]
+        actions = ["clear", "show board", "show hand", "show clues", "adjust clues", "ai clue help", "roll", "accuse"]
         if player.room:
             actions.append("suggest")
             if player.room in SECRET_PASSAGES:
@@ -195,6 +199,9 @@ def player_turn(player: Character):
         if action == "adjust clues":
             clear_screen()
             player.infoTracking.adjust_clue_sheet()
+        if action == "ai clue help":
+            clear_screen()
+            player.infoTracking.adjust_clue_sheet_with_ai()
         if action == "accuse":
             make_accusation(player)
             break
@@ -203,7 +210,7 @@ def player_turn(player: Character):
             clear_screen()
             show_board()
             roll = random.randint(1, 6)
-            print(f"You rolled {str(roll)}.")
+            print(f"{player.name} rolled {str(roll)}.")
             moved = 0
             # Movement
             while moved < roll:
@@ -212,7 +219,7 @@ def player_turn(player: Character):
                 if len(options) == 0:
                     print("There are no valid spaces to move to.")
                     if not player.ai:
-                        input("Press enter to continue.")
+                        input("Press Enter to continue.")
                     break
                 direction = choose_move(player, options)
                 # Movement
@@ -266,6 +273,7 @@ def main():
         characters[player_num].cards.append(deck[number])
     for index, character in enumerate(characters):
         character.infoTracking = Knowledge(character.name, character.cards)
+        character.clue_sheet_ai_helper = Agent(index)
         if index >= human_players:
             characters[index].ai = Agent(index)
     total_turns = 0
@@ -273,7 +281,7 @@ def main():
         player_turn(characters[player_number])
         total_turns += 1
         if game_over:
-            print(f"Turns: {total_turns}\tSuggestions{suggestions}")
+            print(f"Turns: {total_turns}\tSuggestions: {suggestions}")
             input("Press Enter to exit the game")
             break
         player_number = (player_number + 1) % TOTAL_PLAYERS

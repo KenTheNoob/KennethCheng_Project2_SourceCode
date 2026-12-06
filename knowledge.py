@@ -40,3 +40,29 @@ class Knowledge:
                     break
                 print("Mark is too long(maximum length 6)")
         self.clue_sheet[card][cell] = mark
+
+    def adjust_clue_sheet_with_ai(self):
+        # Get AI agent knowledge
+        player = None
+        for character in characters:
+            if character.name == self.player_name:
+                player = character
+        known_solution_cards = player.clue_sheet_ai_helper.known_solution_cards
+        eliminated_solution_cards = player.clue_sheet_ai_helper.eliminated_solution_cards
+        known_player_cards = player.clue_sheet_ai_helper.known_player_cards
+        eliminated_player_cards = player.clue_sheet_ai_helper.eliminated_player_cards
+        # Reset clue sheet
+        for card in ALL_CARDS:
+            self.clue_sheet[card] = {character.name : "" for character in characters}
+            self.clue_sheet[card]["Case"] = ""
+        for card in known_solution_cards:
+            self.clue_sheet[card]["Case"] = "O"
+        for card in eliminated_solution_cards:
+            self.clue_sheet[card]["Case"] = "X"
+        for character in characters:
+            for card in known_player_cards[character.name]:
+                self.clue_sheet[card][character.name] = "O"
+            for card in eliminated_player_cards[character.name]:
+                self.clue_sheet[card][character.name] = "X"
+
+            
